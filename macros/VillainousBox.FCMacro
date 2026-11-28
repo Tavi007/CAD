@@ -7,6 +7,7 @@ WALL_THICKNESS = 1.5
 BOTTOM_THICKNESS = 1.0
 TABLEAU_DEPTH = 220.0
 TABLEAU_WIDTH = 110.0
+TABLEAU_HEIGHT = 2.5
 
 
 BOX_HEIGHT = 20.0
@@ -34,6 +35,10 @@ def main():
     if doc is None:
         doc = App.newDocument("CharacterBox")
 
+    # clear all objects
+    for obj in list(doc.Objects):
+        doc.removeObject(obj.Name)
+    
     obj = doc.addObject("Part::Feature", "CharacterBox")
     obj.Shape = shape
     doc.recompute()
@@ -54,7 +59,8 @@ def create_character_box():
     box = box.cut(card_tray_negative)
 
     # cut slit for tableau
-    
+    lid_slit_negative = create_lid_slit_negative()
+    box = box.cut(lid_slit_negative)
     
 
     return box
@@ -83,11 +89,14 @@ def create_card_tray_negative():
 # LID NEGATIVE
 # =====================
 
-def create_lid_negative():
-    base = Part.makeBox(CARD_BOX_WIDTH/2, CARD_BOX_DEPTH*2, BOX_HEIGHT)
-    base = base.translate(App.Vector(CARD_BOX_WIDTH/4, CARD_BOX_DEPTH/2, 0))
+def create_lid_slit_negative():
+    slit = Part.makeBox(TABLEAU_WIDTH, TABLEAU_DEPTH, TABLEAU_HEIGHT)
+    slit = slit.translate(App.Vector(WALL_THICKNESS, 0, BOX_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
     
-    return base
+    top = Part.makeBox(TABLEAU_WIDTH-2*WALL_THICKNESS, TABLEAU_DEPTH, TABLEAU_HEIGHT+BOTTOM_THICKNESS)
+    top = top.translate(App.Vector(WALL_THICKNESS*2, 0, BOX_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
+    
+    return slit.fuse(top)
 
 
 # =====================

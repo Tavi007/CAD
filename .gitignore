@@ -1,2 +1,6 @@
 *.FCBak
 *__pycache__*
+
+*.obj
+*.stl
+*.3mf

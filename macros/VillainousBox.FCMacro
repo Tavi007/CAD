@@ -9,6 +9,12 @@ TABLEAU_WIDTH = 108.5
 TABLEAU_DEPTH = 219.5
 TABLEAU_HEIGHT = 3
 
+SHEET_WIDTH = 85
+SHEET_DEPTH = 115
+SHEET_HEIGHT = 0.5
+
+ACCESS_DIAMETER = 30
+
 
 BOX_HEIGHT = 20.0
 BOX_DEPTH = TABLEAU_DEPTH
@@ -70,8 +76,9 @@ def create_character_box():
 # =====================
 
 def create_card_tray_negative():
-    base = Part.makeBox(BOX_WIDTH/2, BOX_DEPTH/2, BOX_HEIGHT)
-    base = base.translate(App.Vector(BOX_WIDTH/4, BOX_DEPTH/4, 0))
+    base = Part.makeBox(SHEET_WIDTH, SHEET_DEPTH, SHEET_HEIGHT)
+    base = base.translate(App.Vector(BOX_WIDTH/2, BOX_DEPTH/2, CARD_BOX_HEIGHT))
+    base = base.translate(App.Vector(-SHEET_WIDTH/2, -SHEET_DEPTH/2, -SHEET_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
     
     d_width = WALL_THICKNESS*2
     d_height = BOTTOM_THICKNESS
@@ -82,7 +89,12 @@ def create_card_tray_negative():
         card_box = card_box.translate(App.Vector(d_width, d_depth, d_height))
         
         base = base.fuse(card_box)
-    
+
+	# finger access
+    access = Part.makeCylinder(ACCESS_DIAMETER/2, CARD_BOX_HEIGHT)
+    access = access.translate(App.Vector(BOX_WIDTH/2, d_depth, 0))
+    base = base.fuse(access)    
+
     return base
     
 # =====================

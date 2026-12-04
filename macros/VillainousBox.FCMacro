@@ -5,13 +5,13 @@ from math import sqrt, pi
 # measurements (in mm)
 WALL_THICKNESS = 1.0
 BOTTOM_THICKNESS = 1.0
-TABLEAU_WIDTH = 108.5
+TABLEAU_WIDTH = 109
 TABLEAU_DEPTH = 219.5
-TABLEAU_HEIGHT = 3
+TABLEAU_HEIGHT = 4
 
 SHEET_WIDTH = 85
 SHEET_DEPTH = 115
-SHEET_HEIGHT = 0.5
+SHEET_HEIGHT = 1.5
 
 ACCESS_DIAMETER = 30
 
@@ -87,6 +87,7 @@ def create_card_tray_negative():
         
         card_box = Part.makeBox(CARD_BOX_WIDTH, CARD_BOX_DEPTH, CARD_BOX_HEIGHT)
         card_box = card_box.translate(App.Vector(d_width, d_depth, d_height))
+        card_box = card_box.makeFillet(3, card_box.Edges)
         
         base = base.fuse(card_box)
 
@@ -104,6 +105,8 @@ def create_card_tray_negative():
 def create_lid_slit_negative():
     slit = Part.makeBox(TABLEAU_WIDTH, TABLEAU_DEPTH, TABLEAU_HEIGHT)
     slit = slit.translate(App.Vector(WALL_THICKNESS, WALL_THICKNESS, BOX_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
+    slit = slit.makeFillet(TABLEAU_HEIGHT/3, slit.Edges)
+
     
     top = Part.makeBox(TABLEAU_WIDTH-4*WALL_THICKNESS, TABLEAU_DEPTH, TABLEAU_HEIGHT+BOTTOM_THICKNESS)
     top = top.translate(App.Vector(WALL_THICKNESS*3, WALL_THICKNESS*2, BOX_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))

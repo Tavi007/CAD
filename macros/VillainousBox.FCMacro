@@ -23,7 +23,7 @@ BOX_WIDTH = TABLEAU_WIDTH + 2 * WALL_THICKNESS
 
 CARD_BOX_HEIGHT = BOX_HEIGHT 
 CARD_BOX_WIDTH = BOX_WIDTH - 6 * WALL_THICKNESS
-CARD_BOX_DEPTH = (BOX_DEPTH/3) - 2 * WALL_THICKNESS
+CARD_BOX_DEPTH = (BOX_DEPTH/3) - 3 * WALL_THICKNESS
 
 
 
@@ -61,12 +61,8 @@ def create_character_box():
     box = box.makeFillet(WALL_THICKNESS, box.Edges)
 
     # cut card trays
-    card_tray_negative = create_card_tray_negative()
-    box = box.cut(card_tray_negative)
-
-    # cut slit for tableau
-    lid_slit_negative = create_lid_slit_negative()
-    box = box.cut(lid_slit_negative)
+    negative = create_negative()
+    box = box.cut(negative)
     
 
     return box
@@ -75,41 +71,41 @@ def create_character_box():
 # TRAY NEGATIVE
 # =====================
 
-def create_card_tray_negative():
-    base = Part.makeBox(SHEET_WIDTH, SHEET_DEPTH, SHEET_HEIGHT)
-    base = base.translate(App.Vector(BOX_WIDTH/2, BOX_DEPTH/2, CARD_BOX_HEIGHT))
-    base = base.translate(App.Vector(-SHEET_WIDTH/2, -SHEET_DEPTH/2, -SHEET_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
+def create_negative():
+    slit = Part.makeBox(TABLEAU_WIDTH, TABLEAU_DEPTH, TABLEAU_HEIGHT)
+    slit = slit.translate(App.Vector(WALL_THICKNESS, WALL_THICKNESS, BOX_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
+    slit = slit.makeFillet(TABLEAU_HEIGHT/3, slit.Edges)
+ 
+    top = Part.makeBox(TABLEAU_WIDTH-4*WALL_THICKNESS, TABLEAU_DEPTH, TABLEAU_HEIGHT+BOTTOM_THICKNESS)
+    top = top.translate(App.Vector(WALL_THICKNESS*3, WALL_THICKNESS*3, BOX_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
+    
+    slit = slit.fuse(top)
     
     d_width = WALL_THICKNESS*3
     d_height = BOTTOM_THICKNESS
     for i in range(3):
-        d_depth = WALL_THICKNESS*2 + (WALL_THICKNESS + CARD_BOX_DEPTH)*i
+        d_depth = WALL_THICKNESS*3 + (WALL_THICKNESS*2 + CARD_BOX_DEPTH)*i
         
         card_box = Part.makeBox(CARD_BOX_WIDTH, CARD_BOX_DEPTH, CARD_BOX_HEIGHT)
         card_box = card_box.translate(App.Vector(d_width, d_depth, d_height))
         card_box = card_box.makeFillet(3, card_box.Edges)
         
-        base = base.fuse(card_box)
+        slit = slit.fuse(card_box)
 
 	# finger access
-    access = Part.makeCylinder(ACCESS_DIAMETER/2, CARD_BOX_HEIGHT)
-    access = access.translate(App.Vector(BOX_WIDTH/2, d_depth, 0))
-    base = base.fuse(access)    
+    #access = Part.makeCylinder(ACCESS_DIAMETER/2, CARD_BOX_HEIGHT)
+    #access = access.translate(App.Vector(BOX_WIDTH/2, d_depth, 0))
+    #base = base.fuse(access)    
 
-    return base
+    return slit
     
 # =====================
 # LID NEGATIVE
 # =====================
 
 def create_lid_slit_negative():
-    slit = Part.makeBox(TABLEAU_WIDTH, TABLEAU_DEPTH, TABLEAU_HEIGHT)
-    slit = slit.translate(App.Vector(WALL_THICKNESS, WALL_THICKNESS, BOX_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
-    slit = slit.makeFillet(TABLEAU_HEIGHT/3, slit.Edges)
 
     
-    top = Part.makeBox(TABLEAU_WIDTH-4*WALL_THICKNESS, TABLEAU_DEPTH, TABLEAU_HEIGHT+BOTTOM_THICKNESS)
-    top = top.translate(App.Vector(WALL_THICKNESS*3, WALL_THICKNESS*2, BOX_HEIGHT-TABLEAU_HEIGHT-BOTTOM_THICKNESS))
     
     return slit.fuse(top)
 

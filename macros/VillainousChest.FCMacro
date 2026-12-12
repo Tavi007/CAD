@@ -5,7 +5,7 @@ from math import sqrt, pi
 
 
 # measurements (in mm)
-WALL_THICKNESS = 3
+WALL_THICKNESS = 3.3
 
 CHEST_INNER_WIDTH = 340
 CHEST_OUTER_DEPTH = 300
@@ -15,9 +15,10 @@ CHEST_INNER_BOTTOM_HEIGHT = 220
 CHEST_INNER_TOP_HEIGHT = 80
 CHEST_FEET_HEIGHT = 20
 
-EDGE_ENFORCEMNET_SIZE = 15.0
-EDGE_ENFORCEMENT_SLIT = 5 # the slit depth
-EDGE_ENFORCEMNET_INNER_OFFSET = 7 
+EDGE_ENFORCEMNET_SIZE = 10.0
+EDGE_ENFORCEMENT_SLIT = 3 # the slit depth
+
+EDGE_ENFORCEMNET_INNER_OFFSET = 3.3
 EDGE_ENFORCEMNET_OUTER_OFFSET = EDGE_ENFORCEMNET_SIZE - EDGE_ENFORCEMNET_INNER_OFFSET - WALL_THICKNESS
 
 CHEST_INNER_DEPTH = CHEST_OUTER_DEPTH - 2*EDGE_ENFORCEMNET_SIZE
@@ -28,7 +29,7 @@ CHEST_OUTER_WIDTH = CHEST_INNER_WIDTH + 2*WALL_THICKNESS + 2*EDGE_ENFORCEMNET_OU
 # =====================
 
 def main():
-    shape = create_bottom_chest()
+    shapes = create_bottom_chest()
 
     doc = App.ActiveDocument
     if doc is None:
@@ -38,8 +39,9 @@ def main():
     for obj in list(doc.Objects):
         doc.removeObject(obj.Name)
     
-    obj = doc.addObject("Part::Feature", "CharacterBox")
-    obj.Shape = shape
+    for i, shape in enumerate(shapes):
+        obj = doc.addObject("Part::Feature", "Edge_"+str(i))
+        obj.Shape = shape
     doc.recompute()
     
 
@@ -51,10 +53,11 @@ def main():
 def create_bottom_chest():
     height = CHEST_INNER_BOTTOM_HEIGHT+EDGE_ENFORCEMNET_INNER_OFFSET+CHEST_FEET_HEIGHT
 	
-    box = create_chest_edges(height)
-    box = cut_chest_planes(box, height)
+    edges = create_chest_edges(height)
+    edges.extend(get_chest_planes(height))
+    #edges = cut_chest_planes(edges, height)
 
-    return box
+    return edges
 
 
 # =====================
@@ -62,15 +65,14 @@ def create_bottom_chest():
 # =====================
 
 def create_chest_edges(height):
-    box = Part.makeBox(1,1,1)
-    box = add_z_axis_edges(box, height)
-    box = add_x_axis_edges(box, height)
-    box = add_y_axis_edges(box, height)
+    edges = []
+    edges.extend(add_z_axis_edges(height))
+    #edges.extend(add_x_axis_edges(height))
+    #edges.extend(add_y_axis_edges(height))
+    return edges
 
-    return box
 
-
-def add_z_axis_edges(base, height):
+def add_z_axis_edges(height):
     corners = [
 	  (0,0),
 	  (CHEST_INNER_WIDTH+EDGE_ENFORCEMNET_INNER_OFFSET,0),
@@ -78,14 +80,15 @@ def add_z_axis_edges(base, height):
 	  (CHEST_INNER_WIDTH+EDGE_ENFORCEMNET_INNER_OFFSET,CHEST_INNER_DEPTH+EDGE_ENFORCEMNET_INNER_OFFSET)
 	]
 	
+    edges = []
     for x, y in corners:
         edge = Part.makeBox(EDGE_ENFORCEMNET_SIZE, EDGE_ENFORCEMNET_SIZE, height)
         edge = edge.translate(App.Vector(x, y, 0))
-        base = base.fuse(edge)
-    return base
+        edges.append(edge)
+    return edges
 
 
-def add_x_axis_edges(base, height):
+def add_x_axis_edges(height):
     corners = [
 	  (0,CHEST_FEET_HEIGHT),
 	  (CHEST_INNER_DEPTH+EDGE_ENFORCEMNET_INNER_OFFSET,CHEST_FEET_HEIGHT),
@@ -93,15 +96,18 @@ def add_x_axis_edges(base, height):
 	  (CHEST_INNER_DEPTH+EDGE_ENFORCEMNET_INNER_OFFSET,height-EDGE_ENFORCEMNET_SIZE)
 	]
 
-    delta = EDGE_ENFORCEMNET_INNER_OFFSET
+    edges = []
     for y, z in corners:
-        edge = Part.makeBox(CHEST_INNER_WIDTH+delta, EDGE_ENFORCEMNET_SIZE, EDGE_ENFORCEMNET_SIZE)
-        edge = edge.translate(App.Vector(0, y, z))
-        base = base.fuse(edge)
-    return base
+        edge = Part.makeBox(
+            CHEST_INNER_WIDTH+EDGE_ENFORCEMNET_INNER_OFFSET-EDGE_ENFORCEMNET_SIZE, 
+            EDGE_ENFORCEMNET_SIZE, 
+            EDGE_ENFORCEMNET_SIZE)
+        edge = edge.translate(App.Vector(EDGE_ENFORCEMNET_SIZE, y, z))
+        edges.append(edge)
+    return edges
 
 
-def add_y_axis_edges(base, height):
+def add_y_axis_edges(height):
     corners = [
 	  (0,CHEST_FEET_HEIGHT),
 	  (CHEST_INNER_WIDTH+EDGE_ENFORCEMNET_INNER_OFFSET,CHEST_FEET_HEIGHT),
@@ -109,72 +115,91 @@ def add_y_axis_edges(base, height):
 	  (CHEST_INNER_WIDTH+EDGE_ENFORCEMNET_INNER_OFFSET,height-EDGE_ENFORCEMNET_SIZE)
 	]
 
-    delta = EDGE_ENFORCEMNET_INNER_OFFSET
+    edges = []
     for x, z in corners:
-        edge = Part.makeBox(EDGE_ENFORCEMNET_SIZE,CHEST_INNER_DEPTH+delta, EDGE_ENFORCEMNET_SIZE)
-        edge = edge.translate(App.Vector(x, 0, z))
-        base = base.fuse(edge)
-    return base
+        edge = Part.makeBox(
+            EDGE_ENFORCEMNET_SIZE,
+            CHEST_INNER_DEPTH+EDGE_ENFORCEMNET_INNER_OFFSET-EDGE_ENFORCEMNET_SIZE, 
+            EDGE_ENFORCEMNET_SIZE)
+        edge = edge.translate(App.Vector(x, EDGE_ENFORCEMNET_SIZE, z))
+        edges.append(edge)
+    return edges
 
 # =====================
 # CHEST PLANES
 # =====================
 
-def cut_chest_planes(box, height):
-    box = cut_chest_xy_planes(box)
-    box = cut_chest_xz_planes(box, height)
-    box = cut_chest_yz_planes(box, height)
+def cut_chest_planes(edges, height):
+    planes = get_chest_planes(height)
+    new_edges = []
+    for edge in edges:
+        for plane in planes:
+            edge = edge.cut(plane)
+        new_edges.append(edge)
+    return new_edges
 
-    return box
+def get_chest_planes(height):
+    planes = []
+    planes.extend(get_chest_xy_planes())
+    planes.extend(get_chest_xz_planes(height))
+    planes.extend(get_chest_yz_planes(height))
 
-def cut_chest_xy_planes(base):
+    return planes
+
+def get_chest_xy_planes():
     z_pos = [
 	  EDGE_ENFORCEMNET_OUTER_OFFSET+CHEST_FEET_HEIGHT
 	]
 	
     x = EDGE_ENFORCEMNET_OUTER_OFFSET
     y = EDGE_ENFORCEMNET_OUTER_OFFSET
+    planes = []
     for z in z_pos:
-        plane = Part.makeBox(CHEST_INNER_WIDTH+EDGE_ENFORCEMENT_SLIT*2, CHEST_INNER_DEPTH+EDGE_ENFORCEMENT_SLIT*2, WALL_THICKNESS)
+        plane = Part.makeBox(
+            CHEST_OUTER_WIDTH-EDGE_ENFORCEMNET_INNER_OFFSET*2, 
+            CHEST_OUTER_DEPTH-EDGE_ENFORCEMNET_INNER_OFFSET*2,
+            WALL_THICKNESS)
         plane = plane.translate(App.Vector(x, y, z))
-        base = base.cut(plane)
-    return base
+        planes.append(plane)
+    return planes
 
 
-def cut_chest_xz_planes(base, height):
+def get_chest_xz_planes(height):
     y_pos = [
 	  EDGE_ENFORCEMNET_OUTER_OFFSET,
-	  CHEST_OUTER_DEPTH - EDGE_ENFORCEMNET_OUTER_OFFSET
+	  CHEST_OUTER_DEPTH - EDGE_ENFORCEMNET_OUTER_OFFSET - WALL_THICKNESS
 	]
 	
-    x = 10
-    z = EDGE_ENFORCEMNET_OUTER_OFFSET+CHEST_FEET_HEIGHT
+    x = EDGE_ENFORCEMNET_OUTER_OFFSET+WALL_THICKNESS
+    z = EDGE_ENFORCEMNET_OUTER_OFFSET+CHEST_FEET_HEIGHT+WALL_THICKNESS
+    planes = []
     for y in y_pos:
         plane = Part.makeBox(
-          CHEST_OUTER_WIDTH-EDGE_ENFORCEMNET_OUTER_OFFSET*2, 
+          CHEST_OUTER_WIDTH-EDGE_ENFORCEMNET_OUTER_OFFSET*2-WALL_THICKNESS*2, 
           WALL_THICKNESS, 
           height-CHEST_FEET_HEIGHT-EDGE_ENFORCEMNET_OUTER_OFFSET)
         plane = plane.translate(App.Vector(x, y, z))
-        base = base.cut(plane)
-    return base
+        planes.append(plane)
+    return planes
 
 
-def cut_chest_yz_planes(base, height):
+def get_chest_yz_planes(height):
     x_pos = [
 	  EDGE_ENFORCEMNET_OUTER_OFFSET,
-	  CHEST_OUTER_WIDTH - EDGE_ENFORCEMNET_OUTER_OFFSET
+	  CHEST_OUTER_WIDTH - EDGE_ENFORCEMNET_OUTER_OFFSET - WALL_THICKNESS
 	]
 	
-    y = 10
-    z = EDGE_ENFORCEMNET_OUTER_OFFSET+CHEST_FEET_HEIGHT
+    y = EDGE_ENFORCEMNET_OUTER_OFFSET+WALL_THICKNESS
+    z = EDGE_ENFORCEMNET_OUTER_OFFSET+CHEST_FEET_HEIGHT+WALL_THICKNESS
+    planes = []
     for x in x_pos:
         plane = Part.makeBox(
           WALL_THICKNESS, 
-          CHEST_OUTER_DEPTH-EDGE_ENFORCEMNET_OUTER_OFFSET*2, 
+          CHEST_OUTER_DEPTH-EDGE_ENFORCEMNET_OUTER_OFFSET*2-WALL_THICKNESS*2, 
           height-CHEST_FEET_HEIGHT-EDGE_ENFORCEMNET_OUTER_OFFSET)
         plane = plane.translate(App.Vector(x, y, z))
-        base = base.cut(plane)
-    return base
+        planes.append(plane)
+    return planes
 
 # =====================
 # ENTRY POINT

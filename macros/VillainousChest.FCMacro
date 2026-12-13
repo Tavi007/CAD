@@ -5,25 +5,27 @@ from math import sqrt, pi
 
 
 # measurements (in mm)
-CHEST_INNER_BOTTOM_HEIGHT = 220
-CHEST_INNER_TOP_HEIGHT = 80
+CHEST_INNER_BOTTOM_HEIGHT = 213
+CHEST_INNER_TOP_HEIGHT = 60
 CHEST_FEET_HEIGHT = 5
 
-WALL_THICKNESS = 6.3
+WALL_THICKNESS = 3.3
+BOTTOM_THICKNESS = 6.3
 CHEST_OUTER_WIDTH = 360
 CHEST_OUTER_DEPTH = 300
 
-EDGE_ENFORCEMNET_SIZE = 15.0
-EDGE_ENFORCEMENT_SLIT = 3 # the slit depth
+EDGE_ENFORCEMNET_SIZE = 25.0
+EDGE_ENFORCEMENT_SLIT = 7.5 # the slit depth
 
 CHEST_INNER_DEPTH = CHEST_OUTER_DEPTH - 2*EDGE_ENFORCEMNET_SIZE
 CHEST_INNER_WIDTH = CHEST_OUTER_WIDTH - 2*EDGE_ENFORCEMNET_SIZE
 
 
-EDGE_ENFORCEMNET_OUTER_OFFSET = 4
+EDGE_ENFORCEMNET_OUTER_OFFSET = 7
 EDGE_ENFORCEMNET_INNER_OFFSET = EDGE_ENFORCEMNET_SIZE - EDGE_ENFORCEMNET_OUTER_OFFSET - WALL_THICKNESS 
 
-
+width_for_boxes = CHEST_OUTER_WIDTH - EDGE_ENFORCEMNET_OUTER_OFFSET*2 - WALL_THICKNESS*2
+print(f"Space for character boxes: {width_for_boxes}")
 print(f"CHEST_INNER_DEPTH: {CHEST_INNER_DEPTH}")
 print(f"CHEST_INNER_WIDTH: {CHEST_INNER_WIDTH}")
 print(f"EDGE_ENFORCEMNET_INNER_OFFSET: {EDGE_ENFORCEMNET_INNER_OFFSET}")
@@ -78,7 +80,7 @@ def cut_all(bases, negatives):
 # =====================
 
 def create_bottom_chest():
-    height = CHEST_INNER_BOTTOM_HEIGHT+EDGE_ENFORCEMNET_INNER_OFFSET+CHEST_FEET_HEIGHT
+    height = CHEST_INNER_BOTTOM_HEIGHT+BOTTOM_THICKNESS+CHEST_FEET_HEIGHT
 	
     planes = get_chest_planes(height, CHEST_FEET_HEIGHT)
     edges = cut_all(create_chest_edges(height, CHEST_FEET_HEIGHT), planes)
@@ -183,7 +185,7 @@ def get_chest_xy_planes(feet_height):
         plane = Part.makeBox(
             CHEST_INNER_WIDTH+EDGE_ENFORCEMNET_INNER_OFFSET*2+WALL_THICKNESS*2, 
             CHEST_INNER_DEPTH+EDGE_ENFORCEMNET_INNER_OFFSET*2+WALL_THICKNESS*2,
-            WALL_THICKNESS)
+            BOTTOM_THICKNESS)
         plane = plane.translate(App.Vector(x, y, z))
         planes.append(plane)
     return planes
@@ -196,13 +198,13 @@ def get_chest_xz_planes(height, feet_height):
 	]
 	
     x = EDGE_ENFORCEMNET_SIZE-EDGE_ENFORCEMENT_SLIT
-    z = feet_height+WALL_THICKNESS
+    z = feet_height+BOTTOM_THICKNESS
     planes = []
     for y in y_pos:
         plane = Part.makeBox(
           CHEST_INNER_WIDTH+EDGE_ENFORCEMENT_SLIT*2, 
           WALL_THICKNESS, 
-          height-feet_height-WALL_THICKNESS)
+          height-feet_height-BOTTOM_THICKNESS)
         plane = plane.translate(App.Vector(x, y, z))
         planes.append(plane)
     return planes
@@ -215,13 +217,13 @@ def get_chest_yz_planes(height, feet_height):
 	]
 	
     y = EDGE_ENFORCEMNET_SIZE-EDGE_ENFORCEMENT_SLIT
-    z = feet_height+WALL_THICKNESS
+    z = feet_height+BOTTOM_THICKNESS
     planes = []
     for x in x_pos:
         plane = Part.makeBox(
           WALL_THICKNESS, 
           CHEST_INNER_DEPTH+EDGE_ENFORCEMENT_SLIT*2, 
-          height-feet_height-WALL_THICKNESS)
+          height-feet_height-BOTTOM_THICKNESS)
         plane = plane.translate(App.Vector(x, y, z))
         planes.append(plane)
     return planes
